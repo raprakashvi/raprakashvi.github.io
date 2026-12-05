@@ -6,7 +6,7 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
 
 export function mount(host, spec, {onPick} = {}) {
-  host.innerHTML = `<div class="d3-bar" role="group" aria-label="Map layer">${spec.layers.map((l, i) =>
+  host.innerHTML = `<div class="d3-bar" role="group" aria-label="Map layer"${spec.layers.length < 2 ? ' hidden' : ''}>${spec.layers.map((l, i) =>
     `<button type="button" data-layer="${l.key}" aria-pressed="${i === 0}">${l.label}</button>`).join('')}</div>
     <canvas class="d3-canvas" tabindex="0" role="img" aria-label="Schematic 3D map of storage areas and levels. Arrow keys rotate. The table below holds the same numbers."></canvas>
     <p class="d3-read" role="status">Drag to rotate. Point at a plate for its numbers.</p><p class="d3-key"></p>`;
