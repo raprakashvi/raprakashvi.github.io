@@ -236,3 +236,14 @@
 .asb-en td small,.asb-mentions td small{display:block;color:var(--muted)}.asb-en td:last-child{line-height:1.45;min-width:240px}.asb-en tr[hidden]{display:none}
 .asb-leads tr[hidden]{display:none}.asb-leads code,.asb-en code,.asb-mentions code{white-space:nowrap}.asb-en td small a{white-space:normal}.asb-en td:last-child{min-width:240px}
 .asb-lead-limit{border-left:2px solid var(--bronze);padding-left:12px}
+
+.asb-cards{list-style:none;padding:0;margin:0 0 1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.asb-card{border:1px solid rgba(0,0,0,.14);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.asb-card small{display:block;opacity:.75}
+.asb-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.asb-pair figure{margin:0;min-width:0;font-size:.72rem}
+.asb-pair img,.asb-nophoto{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;background:rgba(0,0,0,.05);font-size:.75rem}
+.asb-pair figcaption{margin:3px 0;overflow-wrap:anywhere}
+.asb-earlier{margin-top:2rem}
+.asb-group{margin:1.4rem 0 .2rem;font-size:1rem}
+.asb-card .asb-why{opacity:1;font-weight:600}
