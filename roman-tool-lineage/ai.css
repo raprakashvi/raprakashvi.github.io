@@ -234,3 +234,5 @@
 .d3-canvas{display:block;width:100%;height:clamp(300px,56vh,560px);border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);touch-action:none;cursor:grab}
 .d3-read{font-size:13px;min-height:1.6em;margin:8px 0 2px}.d3-key{font-size:12px;color:var(--muted);margin:2px 0 12px}.d3-key i{display:inline-block;width:70px;height:10px;border:1px solid var(--border);vertical-align:middle;margin-right:6px}
 .asb-en td small,.asb-mentions td small{display:block;color:var(--muted)}.asb-en td:last-child{line-height:1.45;min-width:240px}.asb-en tr[hidden]{display:none}
+.asb-leads tr[hidden]{display:none}.asb-leads code,.asb-en code,.asb-mentions code{white-space:nowrap}.asb-en td small a{white-space:normal}.asb-en td:last-child{min-width:240px}
+.asb-lead-limit{border-left:2px solid var(--bronze);padding-left:12px}

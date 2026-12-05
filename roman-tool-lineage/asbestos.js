@@ -107,19 +107,22 @@ function depotSpec(dp) {
   const plates = dp.cells.map(x => {
     const n = x.asbestos_positive + x.sampled_negative;
     return {area: x.area, level: x.level, title: `Area ${x.area}, ${levelName(x.level)}`,
-      values: {objects: x.objects, asbestos_positive: x.asbestos_positive, share: x.positive_share?.mean ?? null, not_sampled: x.not_sampled, mention_unlisted: x.mention_unlisted},
+      values: {objects: x.objects, asbestos_positive: x.asbestos_positive, share: x.positive_share?.mean ?? null, not_sampled: x.not_sampled, mention_unlisted: x.mention_unlisted, similar: x.similar},
+      heat: x.heat, similar: x.similar,
       sure: x.positive_share ? 1 - (x.positive_share.hi - x.positive_share.lo) : 0,
       tip: {objects: `${fmt(x.objects)} catalogue objects; ${fmt(x.inventory)} on the asbestos inventory.`,
         asbestos_positive: `${x.asbestos_positive} tested positive, ${x.sampled_negative} tested negative.`,
         share: `${x.asbestos_positive} of ${n} sampled contained asbestos. Posterior share ${share(x.positive_share)}.`,
         not_sampled: `${x.not_sampled} inventory objects never sampled (unknown).`,
-        mention_unlisted: `${x.mention_unlisted} records mention asbestos but are not on the inventory.`}};
+        mention_unlisted: `${x.mention_unlisted} records mention asbestos but are not on the inventory.`,
+        similar: `${fmt(x.similar)} unlisted objects name a part type that the reference database lists. Not a hazard finding.`}};
   });
   return {areas, plates, layers: [
     {key: 'asbestos_positive', label: 'Tested positive', color: '#D55E00'},
     {key: 'share', label: 'Probability among sampled', color: '#D55E00', max: 1, fade: p => Math.max(0.15, p.sure), format: v => pct(v, 0), note: 'Beta posterior (Jeffreys); a wide interval fades the plate. Not prevalence.'},
     {key: 'not_sampled', label: 'Never sampled', color: '#94603c', note: 'Unknown, not negative.'},
     {key: 'mention_unlisted', label: 'Unlisted mentions', color: '#E69F00', note: 'Records naming asbestos that the inventory does not hold.'},
+    {key: 'similar', label: 'Part in reference list', color: '#CC79A7', note: 'Unlisted objects naming a part type the reference database lists; a lead to check, not a finding.'},
     {key: 'objects', label: 'All objects', color: '#52648b', log: true},
   ]};
 }
@@ -128,7 +131,7 @@ function depotSection(dp) {
   const inv = dp.inventory, off = dp.off_grid;
   return `<section class="ai-asb-depot" aria-labelledby="asb-map-h">
    <h3 class="ai-asb-h" id="asb-map-h">Where it is: a 3D map of storage</h3>
-   <p class="ai-asb-note">From the museum's catalogue export of ${fmt(dp.records)} objects, ${fmt(dp.with_location)} with a storage location. <b>Schematic, not a floor plan:</b> areas and levels are read from the location codes (our reading, not confirmed by the museum). Area names are anonymised and exact storage codes are not published.</p>
+   <p class="ai-asb-note">From the museum's catalogue export of ${fmt(dp.records)} objects, ${fmt(dp.with_location)} with a storage location. <b>Schematic, not a floor plan:</b> areas and levels are read from the location codes (our reading, not confirmed by the museum). Locations are shown as replacement codes (area, level, row, position, e.g. <code>ZC-0-F-07</code>): the same real shelf always gets the same code, but rows are relabelled with a secret key, so a code cannot be walked to. Heat inside a plate groups objects that share a row; it is not their place in the room.</p>
    <div id="asb-map"></div>
    <p class="asb-marker"><b>Not on the map:</b> ${fmt(off.inventory || 0)} of the ${fmt(inv.objects)} inventory objects, among them ${fmt(off.asbestos_positive || 0)} that tested positive: their location has no area-and-level code, or they are not in the export (${fmt(inv.objects - inv.with_location)}).</p>
    <details class="ai-exp-details"><summary>The same numbers as a table</summary><div class="table-wrap"><table class="ai-asb-table asb-cells"><thead><tr><th scope="col">Area, level</th><th scope="col">All objects</th><th scope="col">Inventory</th><th scope="col">Positive</th><th scope="col">Negative</th><th scope="col">Never sampled</th><th scope="col">Unlisted mentions</th><th scope="col">Posterior share of sampled</th></tr></thead>
@@ -141,17 +144,22 @@ function mentionSection(dp) {
   return `<section aria-labelledby="asb-men-h">
    <h3 class="ai-asb-h" id="asb-men-h">Check these first: ${fmt(m.unlisted)} records name asbestos but are not on the inventory</h3>
    <p class="ai-asb-note">The word "asbest" occurs in ${fmt(m.records)} catalogue records; ${fmt(m.records - m.unlisted)} of them are on the inspection list. The reading beside each is ours, in English, from the museum's Dutch wording. It is documentation to verify, not a test result.</p>
-   <div class="table-wrap"><table class="ai-asb-table asb-mentions"><thead><tr><th scope="col">Object</th><th scope="col">Reading</th><th scope="col">What the record says</th></tr></thead>
-   <tbody>${rows.map(r => `<tr><td><b>${esc(r.objectnr)}</b><small>${esc(r.name)}</small></td><td>${esc(READING[r.reading])}</td><td>${r.public ? esc(r.basis) : '<small>wording not found in the public catalogue; see the museum\'s export</small>'}</td></tr>`).join('')}</tbody></table></div>
+   <div class="table-wrap"><table class="ai-asb-table asb-mentions"><thead><tr><th scope="col">Object</th><th scope="col">Reading</th><th scope="col">What the record says</th><th scope="col">Location</th></tr></thead>
+   <tbody>${rows.map(r => `<tr><td><b>${esc(r.objectnr)}</b><small>${esc(r.name)}</small></td><td>${esc(READING[r.reading])}</td><td>${r.public ? esc(r.basis) : '<small>wording not found in the public catalogue; see the museum\'s export</small>'}</td><td><code>${esc(r.where)}</code></td></tr>`).join('')}</tbody></table></div>
   </section>`;
 }
 
 function referenceSection(dp) {
-  const s = dp.screen;
+  const r = dp.reference, v = r.validation, sc = v.screening;
+  const link = (c) => `<a href="${esc(c.url)}" rel="noopener noreferrer" target="_blank">${esc(c.entry)}</a>`;
   return `<section aria-labelledby="asb-ref-h">
-   <h3 class="ai-asb-h" id="asb-ref-h">Can asbestos-database.com serve as reference data?</h3>
-   <p class="ai-asb-note">As a lookup for a person, yes; as training data, not now. <a href="https://www.asbestos-database.com/" rel="noopener">The site</a> lists products said to contain asbestos (no tested negatives), mostly outside laboratory instruments, and its terms do not allow copying without written permission. Nothing was copied from it.</p>
-   <p class="ai-asb-note">We tried the idea with our own list of component words (ovens, stoves, burners, gaskets, insulation, cord, arc lamps, resistances). On the museum's samples it flags <b>${s.flagged_positive} of ${s.sampled_positive}</b> positives and ${s.flagged_negative} of ${s.sampled_negative} negatives, so it misses most. It also marks ${fmt(s.flagged_in_dump)} records in the whole export: too many and too weak to be a hazard list.</p>
+   <h3 class="ai-asb-h" id="asb-ref-h">Leads from asbestos-database.com: objects with a part it lists</h3>
+   <p class="ai-asb-note">We compared every record in the museum's export with the ${fmt(r.entries)} product entries of <a href="https://www.asbestos-database.com/" rel="noopener noreferrer" target="_blank">asbestos-database.com</a>. No model was trained. An object is a lead when its own Dutch record names a part type the database lists (cord, gasket, burner, oven, …), it is not on the inventory and it does not already name asbestos. <b>${fmt(r.candidates_total)} objects</b> qualify; the first ${fmt(r.candidates.length)} are listed, objects whose name is the part first. Follow the link for the database's own photo and details.</p>
+   <p class="ai-asb-note asb-lead-limit"><b>A lead is a reason to look, not a finding.</b> On the museum's ${fmt(v.sampled_in_export)} sampled objects in the export, text similarity to the database does no better than chance (AUROC ${f2(v.similarity_auroc)}, 95 % ${f2(v.similarity_auroc_ci[0])}–${f2(v.similarity_auroc_ci[1])}), and the part words flag ${v.rules_flag_positive} of ${v.positives} positives and ${v.rules_flag_negative} of ${v.negatives} negatives.</p>
+   <p class="ai-asb-note">What the part words do find: ${sc.mentions_rules.found} of the ${sc.mentions_rules.of} records that name asbestos (${Math.round(sc.mentions_rules.enrichment)} times more often than in the export as a whole), and ${sc.inventory_rules.found} of ${sc.inventory_rules.of} inventory records (${sc.inventory_rules.enrichment.toFixed(1)} times).</p>
+   <p><label>Part <select id="asb-lead-f"><option value="">all</option>${[...new Set(r.candidates.flatMap(c => c.parts))].sort().map(p => `<option>${esc(p)}</option>`).join('')}</select></label> <span id="asb-lead-n" role="status">${fmt(r.candidates.length)} leads</span></p>
+   <div class="table-wrap"><table class="ai-asb-table asb-leads"><thead><tr><th scope="col">Object</th><th scope="col">Part type in its record</th><th scope="col">Closest database entry of that type</th><th scope="col">Location (replacement code)</th></tr></thead>
+   <tbody>${r.candidates.map(c => `<tr data-parts="${esc(c.parts.join('|'))}"><td><span class="ai-asb-obj">${c.photo ? `<span class="ai-thumb"><img src="${esc(c.photo)}" alt="" loading="lazy" width="44" height="44"></span>` : ''}<span><b>${esc(c.objectnr)}</b><small>${esc(c.name)}</small></span></span></td><td>${c.parts.map(esc).join(', ')}</td><td>${link(c)}</td><td><code>${esc(c.where)}</code></td></tr>`).join('')}</tbody></table></div>
   </section>`;
 }
 
@@ -161,8 +169,8 @@ function inventorySection(dp) {
    <h3 class="ai-asb-h" id="asb-en-h">The whole inventory in English</h3>
    <p class="ai-asb-note">Names are the museum's English names where it gives one; descriptions are machine translation (Dutch to English) and may be wrong.</p>
    <p><label>Search <input type="search" id="asb-en-q" placeholder="oven, V27610, lamp…"></label> <label>Result <select id="asb-en-f"><option value="">all</option>${Object.entries(name).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label> <span id="asb-en-n" role="status">${fmt(dp.inventory_en.length)} objects</span></p>
-   <div class="table-wrap"><table class="ai-asb-table asb-en"><thead><tr><th scope="col">Object</th><th scope="col">Result</th><th scope="col">Description (machine translation)</th></tr></thead>
-   <tbody>${dp.inventory_en.map(r => `<tr data-label="${r.label}"><td><b>${esc(r.objectnr)}</b><small>${esc(r.name || 'no record')}</small></td><td><span class="asb-verdict ${r.label === 'asbestos_positive' ? 'pos' : 'neg'}">${name[r.label]}</span></td><td>${r.withheld ? '<small>not shown: this text was not found in the public catalogue record</small>' : esc(r.description || '–')}</td></tr>`).join('')}</tbody></table></div>
+   <div class="table-wrap"><table class="ai-asb-table asb-en"><thead><tr><th scope="col">Object</th><th scope="col">Result</th><th scope="col">Location</th><th scope="col">Description (machine translation)</th></tr></thead>
+   <tbody>${dp.inventory_en.map(r => `<tr data-label="${r.label}"><td><b>${esc(r.objectnr)}</b><small>${esc(r.name || 'no record')}</small></td><td><span class="asb-verdict ${r.label === 'asbestos_positive' ? 'pos' : 'neg'}">${name[r.label]}</span></td><td><code>${esc(r.where)}</code>${r.reference ? `<small><a href="${esc(r.reference.url)}" rel="noopener noreferrer" target="_blank">similar part: ${esc(r.reference.entry)}</a></small>` : ''}</td><td>${r.withheld ? '<small>not shown: this text was not found in the public catalogue record</small>' : esc(r.description || '–')}</td></tr>`).join('')}</tbody></table></div>
   </section>`;
 }
 
@@ -175,6 +183,12 @@ function bindFilter(host) {
     n.textContent = fmt(k) + ' objects';
   };
   q.addEventListener('input', apply); f.addEventListener('change', apply);
+  const lf = host.querySelector('#asb-lead-f');
+  lf.addEventListener('change', () => {
+    let k = 0;
+    for (const r of host.querySelectorAll('.asb-leads tbody tr')) { r.hidden = !!lf.value && !r.dataset.parts.split('|').includes(lf.value); k += !r.hidden; }
+    host.querySelector('#asb-lead-n').textContent = fmt(k) + ' leads';
+  });
 }
 
 function accuracyTable(rows, c) {
