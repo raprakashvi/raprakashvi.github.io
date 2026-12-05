@@ -6,6 +6,7 @@
 // Lead's direction (2026-11-19): be direct.  The page leads with the call and how often it is right, in the
 // order function / function + material / material, then shows the museum's own verdict beside the model's call for
 // each of the 88 tested objects.  The frozen DINOv2/SigLIP probes are in the published table but are not charted.
+import {mount} from './depot3d.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('en');
 const pct = (v, d = 1) => v == null ? '–' : (100 * Number(v)).toFixed(d) + ' %';
@@ -25,13 +26,15 @@ export async function render(context) {
   try {
     const d = await load();
     host.innerHTML = view(d);
+    mount(host.querySelector('#asb-map'), depotSpec(d.depot));
+    bindFilter(host);
   } catch (e) {
     host.innerHTML = `<div class="empty" role="alert"><h2>The asbestos view could not load</h2><p>${esc(e.message)}</p></div>`;
   }
 }
 
 function view(d) {
-  const c = d.counts, m = d.markers, loc = d.location, inv = d.inventory, dec = d.decision;
+  const c = d.counts, m = d.markers, inv = d.inventory, dec = d.decision;
   const best = dec.models.find(x => x.key === 'combination');
   const reference = {label: 'Always say "no"', sub: 'nothing contains asbestos; the number to beat',
     n: c.labelled, n_positive: c.positive, correct: dec.always_negative.correct,
@@ -54,6 +57,10 @@ function view(d) {
     ['Objects that contained asbestos', `${fmt(c.positive)} of ${fmt(c.labelled)} sampled`],
     ['Never sampled (unknown)', fmt(c.never_sampled)]]
     .map(([name, n]) => `<div><strong>${esc(n)}</strong><span>${esc(name)}</span></div>`).join('')}</div>
+
+  ${depotSection(d.depot, c)}
+  ${mentionSection(d.depot)}
+  ${referenceSection(d.depot)}
 
   <section aria-labelledby="asb-call-h">
    <h3 class="ai-asb-h" id="asb-call-h">What the call is worth</h3>
@@ -87,15 +94,87 @@ function view(d) {
     `<li data-kind="${k}"><small>${{data: 'Input', trained: 'AI trained here', output: 'Output'}[k]}</small><span><b>${esc(t)}</b><br>${esc(s)}</span></li>`).join('')}</ol>
   <p class="ai-flow-key"><b>AI trained here</b>: learned only from these ${fmt(c.labelled)} labels. The frozen DINOv2/SigLIP probes are in the published table and are not used here: they rest on ${fmt(18)} objects.</p>
 
-  <section class="panel ai-asb-loc" aria-labelledby="asb-loc-h">
-   <h2 id="asb-loc-h">Storage codes: waiting for the museum</h2>
-   <p>${loc.ready ? `${fmt(loc.coded)} of ${fmt(loc.rows)} rows have a storage code; the depot plan is drawn from the filled template.` :
-     `The location template has ${fmt(loc.rows)} rows and its <code>location_code</code> column is still empty (${fmt(loc.coded)} coded), so no depot plan can be drawn yet.`}
-     The columns are <code>objectnr, location_code, function, label, score</code>; the filled file is read by <code>${esc(loc.script)}</code>, which groups by code and colours each cell by the worst label present.</p>
-   <div class="ai-asb-codes" role="img" aria-label="Placeholder depot plan: ${esc(loc.rows)} objects, ${fmt(loc.coded)} storage codes">${Array.from({length: 24}, () => '<span aria-hidden="true">—</span>').join('')}</div>
-   <p class="ai-asb-note">Placeholder, not a plan: one cell per storage code once the museum fills the template.</p>
-  </section>
+  ${inventorySection(d.depot)}
   </div>`;
+}
+
+const READING = {contains_stated: 'record says asbestos', suspected: 'record says presumably / (?)', related_item_only: 'mentions a related item only', disputed: 'record disputes itself'};
+const levelName = l => l == null ? 'level not coded' : 'level ' + l;
+const share = s => s ? `${pct(s.mean, 0)} (95 % interval ${pct(s.lo, 0)}–${pct(s.hi, 0)})` : 'nothing sampled';
+
+function depotSpec(dp) {
+  const areas = [...new Set(dp.cells.map(x => x.area))];
+  const plates = dp.cells.map(x => {
+    const n = x.asbestos_positive + x.sampled_negative;
+    return {area: x.area, level: x.level, title: `Area ${x.area}, ${levelName(x.level)}`,
+      values: {objects: x.objects, asbestos_positive: x.asbestos_positive, share: x.positive_share?.mean ?? null, not_sampled: x.not_sampled, mention_unlisted: x.mention_unlisted},
+      sure: x.positive_share ? 1 - (x.positive_share.hi - x.positive_share.lo) : 0,
+      tip: {objects: `${fmt(x.objects)} catalogue objects; ${fmt(x.inventory)} on the asbestos inventory.`,
+        asbestos_positive: `${x.asbestos_positive} tested positive, ${x.sampled_negative} tested negative.`,
+        share: `${x.asbestos_positive} of ${n} sampled contained asbestos. Posterior share ${share(x.positive_share)}.`,
+        not_sampled: `${x.not_sampled} inventory objects never sampled (unknown).`,
+        mention_unlisted: `${x.mention_unlisted} records mention asbestos but are not on the inventory.`}};
+  });
+  return {areas, plates, layers: [
+    {key: 'asbestos_positive', label: 'Tested positive', color: '#D55E00'},
+    {key: 'share', label: 'Probability among sampled', color: '#D55E00', max: 1, fade: p => Math.max(0.15, p.sure), format: v => pct(v, 0), note: 'Beta posterior (Jeffreys); a wide interval fades the plate. Not prevalence.'},
+    {key: 'not_sampled', label: 'Never sampled', color: '#94603c', note: 'Unknown, not negative.'},
+    {key: 'mention_unlisted', label: 'Unlisted mentions', color: '#E69F00', note: 'Records naming asbestos that the inventory does not hold.'},
+    {key: 'objects', label: 'All objects', color: '#52648b', log: true},
+  ]};
+}
+
+function depotSection(dp) {
+  const inv = dp.inventory, off = dp.off_grid;
+  return `<section class="ai-asb-depot" aria-labelledby="asb-map-h">
+   <h3 class="ai-asb-h" id="asb-map-h">Where it is: a 3D map of storage</h3>
+   <p class="ai-asb-note">From the museum's catalogue export of ${fmt(dp.records)} objects, ${fmt(dp.with_location)} with a storage location. <b>Schematic, not a floor plan:</b> areas and levels are read from the location codes (our reading, not confirmed by the museum). Area names are anonymised and exact storage codes are not published.</p>
+   <div id="asb-map"></div>
+   <p class="asb-marker"><b>Not on the map:</b> ${fmt(off.inventory || 0)} of the ${fmt(inv.objects)} inventory objects, among them ${fmt(off.asbestos_positive || 0)} that tested positive: their location has no area-and-level code, or they are not in the export (${fmt(inv.objects - inv.with_location)}).</p>
+   <details class="ai-exp-details"><summary>The same numbers as a table</summary><div class="table-wrap"><table class="ai-asb-table asb-cells"><thead><tr><th scope="col">Area, level</th><th scope="col">All objects</th><th scope="col">Inventory</th><th scope="col">Positive</th><th scope="col">Negative</th><th scope="col">Never sampled</th><th scope="col">Unlisted mentions</th><th scope="col">Posterior share of sampled</th></tr></thead>
+   <tbody>${[...dp.cells, {...off, area: null}].map(x => `<tr><th scope="row">${x.area ? `${x.area}, ${levelName(x.level)}` : 'not on the map'}</th><td>${fmt(x.objects || 0)}</td><td>${x.inventory || 0}</td><td>${x.asbestos_positive || 0}</td><td>${x.sampled_negative || 0}</td><td>${x.not_sampled || 0}</td><td>${x.mention_unlisted || 0}</td><td>${x.area ? share(x.positive_share) : '–'}</td></tr>`).join('')}</tbody></table></div></details>
+  </section>`;
+}
+
+function mentionSection(dp) {
+  const m = dp.mentions, rows = m.rows.filter(r => !r.listed);
+  return `<section aria-labelledby="asb-men-h">
+   <h3 class="ai-asb-h" id="asb-men-h">Check these first: ${fmt(m.unlisted)} records name asbestos but are not on the inventory</h3>
+   <p class="ai-asb-note">The word "asbest" occurs in ${fmt(m.records)} catalogue records; ${fmt(m.records - m.unlisted)} of them are on the inspection list. The reading beside each is ours, in English, from the museum's Dutch wording. It is documentation to verify, not a test result.</p>
+   <div class="table-wrap"><table class="ai-asb-table asb-mentions"><thead><tr><th scope="col">Object</th><th scope="col">Reading</th><th scope="col">What the record says</th></tr></thead>
+   <tbody>${rows.map(r => `<tr><td><b>${esc(r.objectnr)}</b><small>${esc(r.name)}</small></td><td>${esc(READING[r.reading])}</td><td>${r.public ? esc(r.basis) : '<small>wording not found in the public catalogue; see the museum\'s export</small>'}</td></tr>`).join('')}</tbody></table></div>
+  </section>`;
+}
+
+function referenceSection(dp) {
+  const s = dp.screen;
+  return `<section aria-labelledby="asb-ref-h">
+   <h3 class="ai-asb-h" id="asb-ref-h">Can asbestos-database.com serve as reference data?</h3>
+   <p class="ai-asb-note">As a lookup for a person, yes; as training data, not now. <a href="https://www.asbestos-database.com/" rel="noopener">The site</a> lists products said to contain asbestos (no tested negatives), mostly outside laboratory instruments, and its terms do not allow copying without written permission. Nothing was copied from it.</p>
+   <p class="ai-asb-note">We tried the idea with our own list of component words (ovens, stoves, burners, gaskets, insulation, cord, arc lamps, resistances). On the museum's samples it flags <b>${s.flagged_positive} of ${s.sampled_positive}</b> positives and ${s.flagged_negative} of ${s.sampled_negative} negatives, so it misses most. It also marks ${fmt(s.flagged_in_dump)} records in the whole export: too many and too weak to be a hazard list.</p>
+  </section>`;
+}
+
+function inventorySection(dp) {
+  const name = {asbestos_positive: 'contained asbestos', sampled_negative: 'no asbestos found', visual_copy: 'judged by eye', not_sampled: 'never sampled'};
+  return `<section aria-labelledby="asb-en-h">
+   <h3 class="ai-asb-h" id="asb-en-h">The whole inventory in English</h3>
+   <p class="ai-asb-note">Names are the museum's English names where it gives one; descriptions are machine translation (Dutch to English) and may be wrong.</p>
+   <p><label>Search <input type="search" id="asb-en-q" placeholder="oven, V27610, lamp…"></label> <label>Result <select id="asb-en-f"><option value="">all</option>${Object.entries(name).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label> <span id="asb-en-n" role="status">${fmt(dp.inventory_en.length)} objects</span></p>
+   <div class="table-wrap"><table class="ai-asb-table asb-en"><thead><tr><th scope="col">Object</th><th scope="col">Result</th><th scope="col">Description (machine translation)</th></tr></thead>
+   <tbody>${dp.inventory_en.map(r => `<tr data-label="${r.label}"><td><b>${esc(r.objectnr)}</b><small>${esc(r.name || 'no record')}</small></td><td><span class="asb-verdict ${r.label === 'asbestos_positive' ? 'pos' : 'neg'}">${name[r.label]}</span></td><td>${r.withheld ? '<small>not shown: this text was not found in the public catalogue record</small>' : esc(r.description || '–')}</td></tr>`).join('')}</tbody></table></div>
+  </section>`;
+}
+
+function bindFilter(host) {
+  const q = host.querySelector('#asb-en-q'), f = host.querySelector('#asb-en-f'), n = host.querySelector('#asb-en-n');
+  const rows = [...host.querySelectorAll('.asb-en tbody tr')].map(r => [r, r.textContent.toLowerCase()]);
+  const apply = () => {
+    let k = 0;
+    for (const [r, t] of rows) { r.hidden = !(t.includes(q.value.trim().toLowerCase()) && (!f.value || r.dataset.label === f.value)); k += !r.hidden; }
+    n.textContent = fmt(k) + ' objects';
+  };
+  q.addEventListener('input', apply); f.addEventListener('change', apply);
 }
 
 function accuracyTable(rows, c) {

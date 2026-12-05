@@ -228,3 +228,9 @@
 .asb-verdict.neg{color:var(--muted);border-color:var(--border);background:var(--paper)}
 .asb-verdict.ok{color:var(--success);border-color:var(--success)}
 .asb-verdict.bad{color:var(--accent);border-color:var(--accent);border-style:dashed}
+
+/* T-050: schematic 3D depot map and the English inventory table. */
+.d3-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.d3-bar button{font-size:12px;padding:6px 10px}.d3-bar button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.d3-canvas{display:block;width:100%;height:clamp(300px,56vh,560px);border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);touch-action:none;cursor:grab}
+.d3-read{font-size:13px;min-height:1.6em;margin:8px 0 2px}.d3-key{font-size:12px;color:var(--muted);margin:2px 0 12px}.d3-key i{display:inline-block;width:70px;height:10px;border:1px solid var(--border);vertical-align:middle;margin-right:6px}
+.asb-en td small,.asb-mentions td small{display:block;color:var(--muted)}.asb-en td:last-child{line-height:1.45;min-width:240px}.asb-en tr[hidden]{display:none}
