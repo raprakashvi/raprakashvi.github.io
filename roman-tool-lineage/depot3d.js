@@ -42,7 +42,7 @@ export function mount(host, spec, {onPick} = {}) {
       return {p, x0, z, depth: P(x0 + W / 2, 0, z)[2]};
     }).sort((a, b) => a.z - b.z || b.depth - a.depth);
     hit = [];
-    const labels = [];
+    const labels = [], pins = [];
     for (const {p, x0, z} of plates) {
       const q = [[x0, -D / 2], [x0 + W, -D / 2], [x0 + W, D / 2], [x0, D / 2]].map(([x, y]) => P(x, y, z));
       const t = norm(layer, p.values[layer.key]), colour = rgb(layer.color);
@@ -60,18 +60,31 @@ export function mount(host, spec, {onPick} = {}) {
       g.setLineDash(p.level == null || t == null ? [4, 3] : []); g.stroke(); g.setLineDash([]);
       hit.push({p, q});
       // each plate carries its own level: the view is rotated, so screen height alone is ambiguous
-      labels.push([[q[0][0] + 13, q[0][1] - 2], p.level == null ? 'L?' : 'L' + p.level, true]);
-      if (p.values[layer.key]) labels.push([P(x0 + W / 2, 0, z), layer.format ? layer.format(p.values[layer.key]) : p.values[layer.key].toLocaleString('en')]);
+      const tag = p.level == null ? 'L?' : 'L' + p.level;
+      const value = p.values[layer.key] ? (layer.format ? layer.format(p.values[layer.key]) : p.values[layer.key].toLocaleString('en')) : '';
+      // with pins the plate's own number moves into its level tag, so pins never cover it
+      if (layer.pins) labels.push([[q[0][0] - 20, q[0][1] - 2], value ? tag + ': ' + value : tag, !value]);
+      else { labels.push([[q[0][0] + 13, q[0][1] - 2], tag, true]); if (value) labels.push([P(x0 + W / 2, 0, z), value]); }
+      if (layer.pins) for (const n of p.pins || []) pins.push([P(x0 + n.x * W, -D / 2 + n.y * D, z), n.label]);
     }
     // numbers go on top of every plate, so a plate above never hides the count below it
     for (const [m, txt, small] of labels) {
       g.font = small ? '10px system-ui,sans-serif' : '600 12px system-ui,sans-serif'; g.textAlign = 'center';
       g.lineWidth = 3.5; g.strokeStyle = v('--panel', '#fffdf8'); g.strokeText(txt, m[0], m[1] + 4); g.fillStyle = small ? muted : ink; g.fillText(txt, m[0], m[1] + 4);
     }
+    // numbered pins mark the places of the list under the map
+    const placed = [];
+    for (const [at, n] of pins.reverse()) {
+      const m = [at[0], at[1]];
+      while (placed.some(o => Math.hypot(o[0] - m[0], o[1] - m[1]) < 20)) m[0] += 7;
+      placed.push(m);
+      g.beginPath(); g.arc(m[0], m[1], 9.5, 0, 2 * Math.PI); g.fillStyle = ink; g.fill(); g.lineWidth = 1.5; g.strokeStyle = v('--panel', '#fffdf8'); g.stroke();
+      g.fillStyle = v('--panel', '#fffdf8'); g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(n, m[0], m[1] + 4);
+    }
     g.fillStyle = muted; g.font = '12px system-ui,sans-serif'; g.textAlign = 'center';
     spec.areas.forEach((a, i) => { const q = P(-span / 2 + i * (W + GAP) + W / 2, -D / 2 - 0.3, 0); g.fillText('Area ' + a, q[0], q[1] + 12); });
     const max = layer.max ?? Math.max(0, ...spec.plates.map(p => p.values[layer.key] ?? 0));
-    keyEl.innerHTML = `<i style="background:linear-gradient(90deg,var(--panel),${layer.color})"></i> ${layer.label}: pale = low, dark = ${layer.format ? layer.format(max) : max.toLocaleString('en')}${layer.log ? ' (log scale)' : ''}. ${layer.note || ''}`;
+    keyEl.innerHTML = `<i style="background:linear-gradient(90deg,var(--panel),${layer.color})"></i> ${layer.label}: ${layer.pins ? 'pale = less, dark = more' : 'pale = low, dark = ' + (layer.format ? layer.format(max) : max.toLocaleString('en'))}${layer.log ? ' (log scale)' : ''}. ${layer.note || ''}`;
   }
   const inside = (pt, q) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > pt[1]) !== (q[j][1] > pt[1]) && pt[0] < (q[j][0] - q[i][0]) * (pt[1] - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
   const find = e => { const r = cv.getBoundingClientRect(), pt = [e.clientX - r.left, e.clientY - r.top]; return [...hit].reverse().find(h => inside(pt, h.q))?.p || null; };

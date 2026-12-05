@@ -247,3 +247,5 @@
 .asb-earlier{margin-top:2rem}
 .asb-group{margin:1.4rem 0 .2rem;font-size:1rem}
 .asb-card .asb-why{opacity:1;font-weight:600}
+.asb-hot td{vertical-align:top}.asb-hot ul{margin:.3rem 0 0;padding-left:1rem}.asb-hot code{white-space:nowrap}
+.d3-canvas{height:clamp(360px,70vh,660px)}.asb-plain{padding-left:1.1rem;max-width:80ch}.asb-plain li{margin:.35rem 0;font-size:.9rem}
