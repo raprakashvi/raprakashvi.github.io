@@ -54,7 +54,7 @@ function card(t) {
   const r = t.reference;
   return `<li class="asb-card"><div class="asb-pair">
     <figure>${picture(t.photo, t.name)}<figcaption>Museum object</figcaption></figure>
-    <figure>${r ? `<a href="${esc(r.url)}" ${outside}>${picture(r.photo, r.entry)}</a><figcaption>Database: <a href="${esc(r.url)}" ${outside}>${esc(r.entry)}</a></figcaption>` : '<span class="asb-nophoto">no listed part</span><figcaption>Database: no match</figcaption>'}</figure>
+    ${r ? `<figure><a href="${esc(r.url)}" ${outside}>${picture(r.photo, r.entry)}</a><figcaption>Database: <a href="${esc(r.url)}" ${outside}>${esc(r.entry)}</a></figcaption></figure>` : ''}
    </div><b>${esc(t.name)}</b><small>${esc(t.objectnr)} · ${period(t.period)}</small><small class="asb-why">${esc(t.reason)}</small><small>Location <code>${esc(t.where)}</code></small></li>`;
 }
 
@@ -68,7 +68,8 @@ function group(title, note, cards, shown) {
 function candidateSection(ca) {
   return `<section aria-labelledby="asb-cand-h">
    <h3 class="ai-asb-h" id="asb-cand-h">Objects to check</h3>
-   <p class="ai-asb-note">Left: the museum's object. Right: a similar product from <a href="https://www.asbestos-database.com/" ${outside}>asbestos-database.com</a>.</p>
+   <p class="ai-asb-note">Where a card has two pictures, the second is a similar product from <a href="https://www.asbestos-database.com/" ${outside}>asbestos-database.com</a>.</p>
+   ${group(`AI suggestion: test these next (${fmt(ca.sample.length)})`, 'On the asbestos list, no hazard mark, never tested. Ranked from photo and record; it can be wrong.', ca.sample, 4)}
    ${group(`The record mentions asbestos (${fmt(ca.mentions.length)})`, 'Not on the asbestos list.', ca.mentions, 4)}
    ${group(`Marked hazardous, never tested (${fmt(ca.marked_numbers)})`, 'On the asbestos list.', ca.marked, 4)}
    ${group(`Same kind of product as in the database (${fmt(ca.part_eligible)})`, `Weakest reason. May date from before the ${ca.ban_year} ban.`, ca.parts, 4)}
@@ -88,11 +89,14 @@ function coverageSection(cv) {
 
 function methodSection(d) {
   const k = d.hotspots.test, r = d.hotspots.rates, main = d.classifier.models.find(x => x.name === d.classifier.primary);
+  const strict = n => d.website.post_hoc.find(x => x.name === n && x.folds === 'name + storage place');
+  const w = strict('photos + public text'), len = strict('record length only');
   return `<details class="ai-exp-details asb-trust"><summary>How this was worked out</summary>
    <ul class="asb-plain">
-    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts ${f2(r.marked.mean)} if marked hazardous and ${f2(r.unmarked.mean)} if not (the shares among tested objects).</li>
+    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts its AI estimate (without a public record: ${f2(r.marked.mean)} if marked hazardous, ${f2(r.unmarked.mean)} if not).</li>
+    <li>That estimate comes from a model trained on ${fmt(w.n)} lab-tested objects, using the museum's photo and website record. With whole storage places held out it scored ${f2(w.auroc)} (range ${f2(w.auroc_ci[0])}–${f2(w.auroc_ci[1])}; 0.50 is guessing). How long a record is scores ${f2(len.auroc)} alone, so part of the skill may be that.</li>
     <li>An AI adds a small estimate for objects resembling those on the asbestos list. With whole storage places hidden from it, its top 5 % of places held ${pct(k.captured_by_model, 0)} of the hidden listed objects.</li>
-    <li>It cannot tell from a record whether an object contains asbestos: a model trained for that scored ${f2(main.auroc)}, where 0.50 is guessing. Only a lab test can.</li>
+    <li>The data export alone could not do this (${f2(main.auroc)}). No model replaces a lab test.</li>
     <li>The map is a drawing made from storage codes, not a floor plan. Codes shown are stand-ins for the real ones.</li>
    </ul>
    <p class="ai-asb-note"><a href="data/unified/${esc(d.version)}/asbestos.json">All numbers and lists (JSON)</a> · <a href="figures/asbestos_by_function.pdf">Figure (PDF)</a></p>
