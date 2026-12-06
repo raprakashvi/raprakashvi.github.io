@@ -69,9 +69,10 @@ function candidateSection(ca) {
   return `<section aria-labelledby="asb-cand-h">
    <h3 class="ai-asb-h" id="asb-cand-h">Objects to check</h3>
    <p class="ai-asb-note">Where a card has two pictures, the second is a similar product from <a href="https://www.asbestos-database.com/" ${outside}>asbestos-database.com</a>.</p>
-   ${group(`AI suggestion: test these next (${fmt(ca.sample.length)})`, 'On the asbestos list, no hazard mark, never tested. Ranked from photo and record; it can be wrong.', ca.sample, 4)}
    ${group(`The record mentions asbestos (${fmt(ca.mentions.length)})`, 'Not on the asbestos list.', ca.mentions, 4)}
+   ${group(`Part of a set that tested positive (${fmt(ca.sibling_numbers)})`, 'On the asbestos list, this part never tested.', ca.siblings, 4)}
    ${group(`Marked hazardous, never tested (${fmt(ca.marked_numbers)})`, 'On the asbestos list.', ca.marked, 4)}
+   ${group(`AI suggestion: other untested objects (${fmt(ca.sample.length)})`, 'On the asbestos list, no hazard mark. Ranked by AI from photo and record; not shown to do better than just picking the longest records.', ca.sample, 4)}
    ${group(`Same kind of product as in the database (${fmt(ca.part_eligible)})`, `Weakest reason. May date from before the ${ca.ban_year} ban.`, ca.parts, 4)}
   </section>`;
 }
@@ -93,10 +94,9 @@ function methodSection(d) {
   const w = strict('photos + public text'), len = strict('record length only');
   return `<details class="ai-exp-details asb-trust"><summary>How this was worked out</summary>
    <ul class="asb-plain">
-    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts its AI estimate (without a public record: ${f2(r.marked.mean)} if marked hazardous, ${f2(r.unmarked.mean)} if not).</li>
-    <li>That estimate comes from a model trained on ${fmt(w.n)} lab-tested objects, using the museum's photo and website record. With whole storage places held out it scored ${f2(w.auroc)} (range ${f2(w.auroc_ci[0])}–${f2(w.auroc_ci[1])}; 0.50 is guessing). How long a record is scores ${f2(len.auroc)} alone, so part of the skill may be that.</li>
+    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts ${f2(r.marked.mean)} if marked hazardous and ${f2(r.unmarked.mean)} if not (the shares among tested objects).</li>
     <li>An AI adds a small estimate for objects resembling those on the asbestos list. With whole storage places hidden from it, its top 5 % of places held ${pct(k.captured_by_model, 0)} of the hidden listed objects.</li>
-    <li>The data export alone could not do this (${f2(main.auroc)}). No model replaces a lab test.</li>
+    <li>For the AI suggestions: a model using the museum's photo and website record scored ${f2(w.auroc)} on ${fmt(w.n)} lab-tested objects (0.50 is guessing; the data export alone, ${f2(main.auroc)}). Record length alone scored ${f2(len.auroc)}, so it is not shown to be better than that. It does not change the map.</li>
     <li>The map is a drawing made from storage codes, not a floor plan. Codes shown are stand-ins for the real ones.</li>
    </ul>
    <p class="ai-asb-note"><a href="data/unified/${esc(d.version)}/asbestos.json">All numbers and lists (JSON)</a> · <a href="figures/asbestos_by_function.pdf">Figure (PDF)</a></p>
