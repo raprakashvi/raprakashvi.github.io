@@ -41,6 +41,7 @@ function view(d) {
   ${mapSection(hs)}
   ${placesSection(hs)}
   ${candidateSection(ca)}
+  ${modelSection(d)}
   ${coverageSection(d.coverage)}
   ${methodSection(d)}
   </div>`;
@@ -88,15 +89,27 @@ function coverageSection(cv) {
   </section>`;
 }
 
+function modelSection(d) {
+  const row = (n, label) => { const x = d.website.post_hoc.find(v => v.name === n && v.folds === 'name + storage place'); return `<tr><th scope="row">${label}</th><td><b>${f2(x.auroc)}</b></td><td>${f2(x.auroc_ci[0])}–${f2(x.auroc_ci[1])}</td></tr>`; };
+  const w = d.website.post_hoc.find(v => v.name === 'photos + public text' && v.folds === 'name + storage place');
+  return `<section class="asb-model" aria-labelledby="asb-model-h">
+   <h3 class="ai-asb-h" id="asb-model-h">How well can AI tell, from the museum's photo and record?</h3>
+   <p class="ai-asb-note">Tested on ${fmt(w.n)} lab-tested objects (whole sets and storage places held out). 0.50 is guessing, 1.00 is perfect.</p>
+   <div class="table-wrap"><table class="ai-asb-table"><thead><tr><th scope="col">Model uses</th><th scope="col">Score</th><th scope="col">Likely range</th></tr></thead><tbody>
+    ${row('export words', 'Data export text only')}${row('photos', 'Photo')}${row('full public text', 'Website record text')}${row('photos + public text', '<b>Photo + website record (used on the map)</b>')}${row('record length only', 'Just how long the record is')}
+   </tbody></table></div>
+  </section>`;
+}
+
 function methodSection(d) {
   const k = d.hotspots.test, r = d.hotspots.rates, main = d.classifier.models.find(x => x.name === d.classifier.primary);
   const strict = n => d.website.post_hoc.find(x => x.name === n && x.folds === 'name + storage place');
   const w = strict('photos + public text'), len = strict('record length only');
   return `<details class="ai-exp-details asb-trust"><summary>How this was worked out</summary>
    <ul class="asb-plain">
-    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts ${f2(r.marked.mean)} if marked hazardous and ${f2(r.unmarked.mean)} if not (the shares among tested objects).</li>
+    <li>A tested-positive object, or an unlisted record that states or suspects asbestos, counts 1. A listed, untested object counts its AI estimate (${fmt(d.hotspots.untested_scored)} objects); parts of a tested set and objects without a public record count ${f2(r.marked.mean)} if marked hazardous and ${f2(r.unmarked.mean)} if not (the shares among tested objects).</li>
     <li>An AI adds a small estimate for objects resembling those on the asbestos list. With whole storage places hidden from it, its top 5 % of places held ${pct(k.captured_by_model, 0)} of the hidden listed objects.</li>
-    <li>For the AI suggestions: a model using the museum's photo and website record scored ${f2(w.auroc)} on ${fmt(w.n)} lab-tested objects (0.50 is guessing; the data export alone, ${f2(main.auroc)}). Record length alone scored ${f2(len.auroc)}, so it is not shown to be better than that. It does not change the map.</li>
+    <li>Record length alone scores ${f2(len.auroc)}, so the AI is not shown to be better than that. The map uses it because the curators asked; treat its numbers as a guide.</li>
     <li>The map is a drawing made from storage codes, not a floor plan. Codes shown are stand-ins for the real ones.</li>
    </ul>
    <p class="ai-asb-note"><a href="data/unified/${esc(d.version)}/asbestos.json">All numbers and lists (JSON)</a> · <a href="figures/asbestos_by_function.pdf">Figure (PDF)</a></p>
