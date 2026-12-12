@@ -90,7 +90,7 @@ export function mount(host, spec, {onPick} = {}) {
       g.beginPath(); g.arc(at[0], at[1], r, 0, 2 * Math.PI); g.fillStyle = strong ? '#D55E00' : '#E69F00'; g.fill(); g.lineWidth = 2; g.strokeStyle = v('--panel', '#fffdf8'); g.stroke();
     }
     g.fillStyle = muted; g.font = '12px system-ui,sans-serif'; g.textAlign = 'center';
-    spec.areas.forEach((a, i) => { const q = P(-span / 2 + i * (W + GAP) + W / 2, -D / 2 - 0.3, 0); g.fillText('Area ' + a, q[0], q[1] + 12); });
+    spec.areas.forEach((a, i) => { const q = P(-span / 2 + i * (W + GAP) + W / 2, -D / 2 - 0.3, 0); g.fillText((spec.areaWord || 'Area') + ' ' + a, q[0], q[1] + 12); });
     const max = layer.max ?? Math.max(0, ...spec.plates.map(p => p.values[layer.key] ?? 0));
     keyEl.innerHTML = `<i style="background:linear-gradient(90deg,var(--panel),${layer.color})"></i> ${layer.label}: ${layer.pins ? 'pale = less, dark = more' : 'pale = low, dark = ' + (layer.format ? layer.format(max) : max.toLocaleString('en'))}${layer.log ? ' (log scale)' : ''}. ${layer.note || ''}`;
   }

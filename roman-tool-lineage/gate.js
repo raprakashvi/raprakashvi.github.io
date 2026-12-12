@@ -24,12 +24,16 @@ export async function unlock() {
       const bits = await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:config.iterations}, key, 256);
       const actual = Array.from(new Uint8Array(bits), n=>n.toString(16).padStart(2,'0')).join('');
       if (actual !== config.verifier) { status.textContent = 'Username or password was not recognized.'; return; }
+      // T-059: a second key from the same credentials opens the encrypted real storage locations (asbestos view); it lives
+      // in this tab's session only, like the gate flag, and is never sent anywhere.
+      const dataBits = await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from([...salt, ...new TextEncoder().encode(':data')]),iterations:config.iterations}, key, 256);
+      sessionStorage.setItem('tool-atlas-data:' + config.verifier, Array.from(new Uint8Array(dataBits), n=>n.toString(16).padStart(2,'0')).join(''));
       sessionStorage.setItem(sessionKey, String(Date.now()+8*60*60*1000)); box.remove(); resolve();
     } catch { status.textContent = 'Sign-in failed. Use HTTPS or localhost in a modern browser.'; }
     finally { button.disabled = false; box.querySelector('#gate-pass').value = ''; }
   }));
 }
 export function signOut() {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith('tool-atlas-gate:')) sessionStorage.removeItem(key);
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith('tool-atlas-gate:') || key.startsWith('tool-atlas-data:')) sessionStorage.removeItem(key);
   location.reload();
 }
