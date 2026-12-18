@@ -218,4 +218,12 @@ needs curators at some stage; the standing instruction is no curator-facing deli
 
 ## Changes
 
+- 2026-12-11 (T-058): **Bet 2 gate 3 scored for the first time**, on a narrow scope: obstetric forceps of three named
+  designs (Levret, Simpson, Smellie) in Boerhaave and SMG after 1,935 SMG photographs were added. 303 cross-museum
+  same-design pairs; nearest other-museum labelled object has the same design for 0.72 of 71 queries (95 % CI
+  0.62–0.82; shuffled 95 % upper 0.45); same-era Levret vs Smellie 37/37. The design label uses the Boerhaave curator
+  field plus designer surnames in SMG titles (see `docs/T058_SURGICAL_EXPERIMENTS.md`). Gates 1, 2 and 4 are not
+  re-assessed and no unseen-species estimate was made. E5 (asepsis timing) was tried as a discovery candidate and is
+  not established (timing CI 1870–1923, no text confirmation).
+
 - 2026-11-17: file created; protocol P1 fixed; Bet 2 added as gated.

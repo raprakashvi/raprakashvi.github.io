@@ -42,6 +42,12 @@ rotation changes the verifier and invalidates old browser-session entries on pag
 After eight hours or sign-out the next load requires login; an already open page is not
 remotely revoked. A missing/invalid configuration fails closed at the interface.
 
+**Real asbestos storage codes (T-059).** The asbestos view shows the museum's real storage codes after sign-in. They are not in the deployed files in
+readable form: `data/unified/<version>/asbestos_real.enc.json` is AES-256-GCM, with a key derived from the same username and password
+(PBKDF2-SHA256, gate salt + `:data`) that `gate.js` computes at sign-in. After rotating credentials, put the new ones in `.access.local`, run
+`python3 -m scripts.analysis.asbestos_real` (it refuses if they do not match `gate.local.json`), then rebuild and deploy; until then the page shows the
+replacement codes. The protection is only as strong as the password.
+
 **This is a basic interface gate, not authentication security.** All static HTML,
 JavaScript, JSON, archives, images, source URLs and derived files remain publicly
 retrievable and can bypass the interface. A public verifier allows offline password

@@ -1,6 +1,6 @@
 {
-  "tested_at": "2026-12-06T01:11:32.521Z",
-  "url": "http://127.0.0.1:58069/collection.html#ai/META-000104",
+  "tested_at": "2026-12-06T03:53:35.015Z",
+  "url": "http://127.0.0.1:38283/collection.html#ai/META-000104",
   "dataset_version": "v1-804c1e7c3202",
   "checks": [
     "Initial AI view (adapted photo default) loads only the deep module, manifest, browse index and one item shard",
@@ -205,12 +205,12 @@
         "decoded_bytes": 109185
       },
       {
-        "file": "browse.json",
-        "decoded_bytes": 39962
-      },
-      {
         "file": "items-0001.json",
         "decoded_bytes": 335106
+      },
+      {
+        "file": "browse.json",
+        "decoded_bytes": 39962
       },
       {
         "file": "items-0000.json",
