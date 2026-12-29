@@ -28,12 +28,11 @@
  },
  {
   "id": "publication-davinci-xxi-instrument-adapter",
-  "type": "review",
-  "additional_types": ["conference"],
+  "type": "conference",
   "thumb": "images/publications/daVinci_XXi_Instrument_Adapter.jpg",
   "title": "An Open-Source da Vinci X/Xi Instrument Adapter with Integrated Electrosurgical Control for Laparoscopic Surgery Research",
   "authors": "McDonough, D.*, Liao, J.*, Ge, J., Goldenberg, A., Zhang, Y., Eagleson, M. A., <strong>Prakash, R.</strong>, Krieger, A.†, Kim, C.†",
-  "venue": "2026 · <span>Under review</span> · *equal contribution",
+  "venue": "2026 · <span>ISMR 2027</span> · Accepted · *equal contribution",
   "links": [
    {
     "label": "PDF",

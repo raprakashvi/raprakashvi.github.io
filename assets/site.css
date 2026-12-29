@@ -277,8 +277,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .rec-authors strong{color:var(--ink);font-weight:600}
 .rec-thumb{width:100%;aspect-ratio:3/2;background:var(--bone-2);border:1px solid var(--rule);overflow:hidden}
 .rec-thumb img{width:100%;height:100%;object-fit:cover}
-#publication-octn .rec-thumb{background:#fff}
-#publication-octn .rec-thumb img{object-fit:contain}
+.mod:has(> .filters){padding-block:calc(var(--pad) * .6)}
+#publication-trats .rec-when{padding-top:calc(var(--pad) * .55)}
+@media(min-width:821px){
+  #publication-trats .rec-what{padding-top:calc(var(--pad) * .55)}
+}
+:is(#publication-octn,#publication-trats) .rec-thumb{background:#fff}
+:is(#publication-octn,#publication-trats) .rec-thumb img{object-fit:contain}
 
 /* tag — status of a record; never invents acceptance */
 .tag{
