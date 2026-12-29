@@ -1,5 +1,32 @@
 [
  {
+  "id": "publication-trats",
+  "type": "preprint",
+  "thumb": "images/publications/TRATS.png",
+  "title": "T-RATS: MPC for Subsurface Robotic Laser Thermal Therapy",
+  "authors": "Wang, V. Y.*, <strong>Prakash, R.*</strong>, Mishra, A., Zhong, P., McNabb, R. P., Fichera, L., Codd, P. J.†, Bridgeman, L. J.†",
+  "venue": "2026 · <span>Preprint</span> · *equal contribution · †equal advising",
+  "links": [
+   {
+    "label": "Website",
+    "href": "https://raprakashvi.github.io/trats/"
+   },
+   {
+    "label": "PDF",
+    "href": "papers/Thermal_RATS.pdf"
+   },
+   {
+    "label": "Video",
+    "href": "https://youtu.be/dddJ5RytPEw"
+   },
+   {
+    "label": "Code",
+    "href": "https://github.com/vyw2/t-rats-thermal-control"
+   }
+  ],
+  "year": 2026
+ },
+ {
   "id": "publication-davinci-xxi-instrument-adapter",
   "type": "review",
   "additional_types": ["conference"],
